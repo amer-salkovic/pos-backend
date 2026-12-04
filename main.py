@@ -5,6 +5,8 @@ def get_products(cur):
     products = cur.fetchall()
     return products
 
+
+
 def get_low_stock_products(cur):
     cur.execute("SELECT name, price, stock FROM products WHERE stock < 20")
     products = cur.fetchall()
@@ -51,3 +53,8 @@ while True:
 
 cur.close()
 conn.close()
+
+
+
+
+
