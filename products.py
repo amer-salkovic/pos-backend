@@ -1,22 +1,81 @@
-
-
 def get_product_by_name(cur, name):
-    sql = 'SELECT products.price, products.stock FROM products WHERE LOWER(products.name) = %s'
-    cur.execute(sql, (name.lower(),))
+    sql = """
+        SELECT price, stock
+        FROM products
+        WHERE LOWER(name) = LOWER(%s);
+    """
+    cur.execute(sql, (name,))
     return cur.fetchone()
 
 
 def add_product(cur, name, price, stock):
-    sql = "INSERT INTO products (name, price, stock) VALUES (%s, %s, %s)"
-
+    sql = """
+        INSERT INTO products (name, price, stock)
+        VALUES (%s, %s, %s);
+    """
     cur.execute(sql, (name, price, stock))
 
+
 def update_product_price(cur, name, price):
-    sql ="UPDATE products SET price = %s WHERE name = %s;"
-    cur.execute(sql, (price,name))
+    sql = "UPDATE products SET price = %s WHERE name = %s;"
+    cur.execute(sql, (price, name))
     return cur.rowcount
+
 
 def delete_product(cur, product_id):
     sql = "DELETE FROM products WHERE id = %s;"
     cur.execute(sql, (product_id,))
     return cur.rowcount
+
+
+def _row_to_product(row):
+    return {
+        "id": row[0],
+        "name": row[1],
+        "price": row[2],
+        "stock": row[3]
+    }
+
+
+def get_all_products(cur):
+    sql = "SELECT id, name, price, stock FROM products;"
+    cur.execute(sql)
+
+    return [_row_to_product(row) for row in cur.fetchall()]
+
+
+def get_product_by_id(cur, product_id):
+    sql = """
+        SELECT id, name, price, stock
+        FROM products
+        WHERE id = %s;
+    """
+    cur.execute(sql, (product_id,))
+
+    row = cur.fetchone()
+
+    if row is None:
+        return None
+
+    return _row_to_product(row)
+
+
+def get_products_by_price_range(cur, min_price, max_price):
+    sql = """
+        SELECT id, name, price, stock
+        FROM products
+        WHERE price BETWEEN %s AND %s;
+    """
+    cur.execute(sql, (min_price, max_price))
+
+    return [_row_to_product(row) for row in cur.fetchall()]
+
+
+def get_most_expensive_product(products):
+    most_expensive = None
+
+    for product in products:
+        if most_expensive is None or product["price"] > most_expensive["price"]:
+            most_expensive = product
+
+    return most_expensive

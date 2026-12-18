@@ -1,56 +1,147 @@
 import psycopg
-from fastapi import FastAPI, HTTPException
+
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
-from products import get_product_by_name, add_product, update_product_price, delete_product
 
-app = FastAPI()
+from products import (
+    add_product,
+    delete_product,
+    get_all_products,
+    get_product_by_id,
+    get_product_by_name,
+    update_product_price,
+)
 
+
+app = FastAPI(
+    title="POS Backend API",
+    description="REST API for product and inventory management.",
+    version="0.1.0",
+)
+
+
+# Database connection
+def get_db():
+    with psycopg.connect(dbname="pos_system") as conn:
+        yield conn
+
+
+# Exception handlers
+@app.exception_handler(psycopg.OperationalError)
+async def database_error_handler(
+    request: Request,
+    exc: psycopg.OperationalError,
+):
+    return JSONResponse(
+        status_code=503,
+        content={"detail": "Database unavailable."},
+    )
+
+
+# Pydantic models
 class ProductCreate(BaseModel):
-    name: str = Field( min_length=2)
-    price: float = Field( gt=0)
-    stock: int = Field( ge=0)
+    name: str = Field(min_length=2)
+    price: float = Field(gt=0)
+    stock: int = Field(ge=0)
+
 
 class ProductPriceUpdate(BaseModel):
     name: str = Field(min_length=2)
     price: float = Field(gt=0)
 
-@app.get("/products/by-name")
-def read_product(name: str):
-    with psycopg.connect(dbname="pos_system") as conn:
+
+# Product endpoints
+@app.get("/products", tags=["Products"])
+def list_products(conn=Depends(get_db)):
+    with conn.cursor() as cur:
+        products = get_all_products(cur)
+        return {"products": products}
+
+
+@app.get("/products/by-name", tags=["Products"])
+def read_product(name: str, conn=Depends(get_db)):
+    with conn.cursor() as cur:
+        product = get_product_by_name(cur, name)
+
+        if product is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Product not found.",
+            )
+
+        return {"product": product}
+
+
+@app.get("/products/{product_id}", tags=["Products"])
+def read_product_by_id(product_id: int, conn=Depends(get_db)):
+    with conn.cursor() as cur:
+        product = get_product_by_id(cur, product_id)
+
+        if product is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Product not found.",
+            )
+
+        return {"product": product}
+
+
+@app.post("/products", status_code=201, tags=["Products"])
+def create_product(product: ProductCreate, conn=Depends(get_db)):
+    try:
         with conn.cursor() as cur:
-            product = get_product_by_name(cur, name)
+            add_product(
+                cur,
+                product.name,
+                product.price,
+                product.stock,
+            )
+            conn.commit()
 
-            if product is None:
-                raise HTTPException(
-                    status_code=404,
-                    detail="Product not found."
-                )
+        return {"message": "Product added successfully."}
 
-            return {"product": product}
-
-
-@app.post("/products", status_code=201)
-def create_product(product: ProductCreate):
-    with psycopg.connect(dbname="pos_system") as conn:
-        with conn.cursor() as cur:
-            add_product(cur, product.name, product.price, product.stock)
-            return {"message": "Product added successfully."}
-
-@app.patch("/products/price")
-def change_product_price(product: ProductPriceUpdate):
-    with psycopg.connect(dbname="pos_system") as conn:
-        with conn.cursor() as cur:
-            update_product_price(cur, product.name, product.price)
-            if cur.rowcount == 0:
-                raise HTTPException(status_code=404, detail="Product not found.")
-            return {"message": "Product price updated successfully."}
+    except psycopg.errors.UniqueViolation as exc:
+        raise HTTPException(
+            status_code=409,
+            detail="Product with this name already exists.",
+        ) from exc
 
 
-@app.delete("/products/{product_id}")
-def remove_product(product_id: int):
-    with psycopg.connect(dbname="pos_system") as conn:
-        with conn.cursor() as cur:
-            delete_product(cur, product_id)
-            if cur.rowcount == 0:
-                raise HTTPException(status_code=404, detail="Product not found.")
-            return {"message": "Product deleted successfully."}
+@app.patch("/products/price", tags=["Products"])
+def change_product_price(
+    product: ProductPriceUpdate,
+    conn=Depends(get_db),
+):
+    with conn.cursor() as cur:
+        affected_rows = update_product_price(
+            cur,
+            product.name,
+            product.price,
+        )
+
+        if affected_rows == 0:
+            raise HTTPException(
+                status_code=404,
+                detail="Product not found.",
+            )
+
+        conn.commit()
+
+        return {"message": "Product price updated successfully."}
+
+
+@app.delete("/products/{product_id}", tags=["Products"])
+def remove_product(product_id: int, conn=Depends(get_db)):
+    with conn.cursor() as cur:
+        affected_rows = delete_product(cur, product_id)
+
+        if affected_rows == 0:
+            raise HTTPException(
+                status_code=404,
+                detail="Product not found.",
+            )
+
+        conn.commit()
+
+        return {"message": "Product deleted successfully."}
