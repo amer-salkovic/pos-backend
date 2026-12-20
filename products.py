@@ -71,11 +71,13 @@ def get_products_by_price_range(cur, min_price, max_price):
     return [_row_to_product(row) for row in cur.fetchall()]
 
 
-def get_most_expensive_product(products):
-    most_expensive = None
 
-    for product in products:
-        if most_expensive is None or product["price"] > most_expensive["price"]:
-            most_expensive = product
-
-    return most_expensive
+def decrease_stock(cur, product_id, quantity):
+    sql = """
+             UPDATE products
+             SET stock = stock - %s
+             WHERE id = %s AND stock >= %s;
+    """
+    cur.execute(sql, (quantity, product_id, quantity))
+    return cur.rowcount
+       

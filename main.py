@@ -16,7 +16,7 @@ def search_products(cur, search_term):
     pattern = f"%{search_term}%"
 
     cur.execute(
-        "SELECT name, price, stock FROM products WHERE name ILIKE %s",
+        "1e ILIKE %s",
         (pattern,)
     )
 

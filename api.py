@@ -11,6 +11,7 @@ from products import (
     get_product_by_id,
     get_product_by_name,
     update_product_price,
+    decrease_stock,
 )
 
 
@@ -49,6 +50,9 @@ class ProductCreate(BaseModel):
 class ProductPriceUpdate(BaseModel):
     name: str = Field(min_length=2)
     price: float = Field(gt=0)
+
+class StockDecrease(BaseModel):
+    quantity: int = Field(gt=0)
 
 
 # Product endpoints
@@ -129,6 +133,33 @@ def change_product_price(
         conn.commit()
 
         return {"message": "Product price updated successfully."}
+
+@app.patch("/products/{product_id}/decrease-stock", tags=["Products"])
+def decrease_product_stock(
+    product_id: int,
+    data: StockDecrease,
+    conn=Depends(get_db)
+):
+    with conn.cursor() as cur:
+        affected_rows = decrease_stock(
+            cur,
+            product_id,
+            data.quantity
+        )
+        if affected_rows == 0:
+            product = get_product_by_id(cur, product_id)
+            if product is None:
+                raise HTTPException(
+                            status_code=404,
+                            detail="Product not found.",
+                        )
+            raise HTTPException(
+                status_code= 409,
+                detail="Insufficient stock.",
+            )
+        conn.commit()
+
+        return  {"message": "Product stock decreased successfully."}
 
 
 @app.delete("/products/{product_id}", tags=["Products"])
