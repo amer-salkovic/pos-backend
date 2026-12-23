@@ -80,4 +80,13 @@ def decrease_stock(cur, product_id, quantity):
     """
     cur.execute(sql, (quantity, product_id, quantity))
     return cur.rowcount
+
+def increase_stock(cur, product_id, quantity):
+    sql = """
+             UPDATE products
+             SET stock = stock + %s
+             WHERE id = %s;
+    """
+    cur.execute(sql, (quantity, product_id))
+    return cur.rowcount
        
