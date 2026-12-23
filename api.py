@@ -13,7 +13,8 @@ from products import (
     update_product_price,
     decrease_stock,
     increase_stock,
-    add_stock_movement
+    add_stock_movement,
+    get_stock_movements
 )
 
 
@@ -86,6 +87,7 @@ def read_product(name: str, conn=Depends(get_db)):
 def read_product_by_id(product_id: int, conn=Depends(get_db)):
     with conn.cursor() as cur:
         product = get_product_by_id(cur, product_id)
+        
 
         if product is None:
             raise HTTPException(
@@ -94,6 +96,23 @@ def read_product_by_id(product_id: int, conn=Depends(get_db)):
             )
 
         return {"product": product}
+
+
+@app.get("/products/{product_id}/movements", tags=["Products"])
+def stock_movements(product_id:int, conn=Depends(get_db)):
+    with conn.cursor() as cur:
+        product = get_product_by_id(cur, product_id)
+        
+        if product is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Product not found.",
+            )
+        movements = get_stock_movements(cur, product_id)
+        return {"movements": movements}
+        
+        
+
 
 
 @app.post("/products", status_code=201, tags=["Products"])

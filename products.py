@@ -97,4 +97,23 @@ def add_stock_movement(cur, product_id, movement_type, quantity):
     """
     cur.execute(sql, (product_id, movement_type, quantity))
     return cur.rowcount
-       
+
+def get_stock_movements(cur, product_id):
+    sql = """
+        SELECT id, product_id, movement_type, quantity, created_at
+        FROM stock_movements
+        WHERE product_id = %s
+        ORDER BY created_at DESC;
+    """
+    cur.execute(sql, (product_id,))
+    rows = cur.fetchall()
+    result = []
+    for row in rows:
+        result.append({
+            "id": row[0],
+            "product_id": row[1],
+            "movement_type": row[2],
+            "quantity": row[3],
+            "created_at": row[4]
+        })
+    return result
