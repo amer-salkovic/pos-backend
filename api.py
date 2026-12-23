@@ -12,7 +12,8 @@ from products import (
     get_product_by_name,
     update_product_price,
     decrease_stock,
-    increase_stock
+    increase_stock,
+    add_stock_movement
 )
 
 
@@ -161,6 +162,12 @@ def decrease_product_stock(
                 status_code= 409,
                 detail="Insufficient stock.",
             )
+        add_stock_movement(
+            cur,
+            product_id,
+            "OUT",
+            data.quantity
+        )
         conn.commit()
 
         return  {"message": "Product stock decreased successfully."}
@@ -183,6 +190,12 @@ def increase_product_stock(
                     status_code=404,
                     detail="Product not found.",
                                 )
+        add_stock_movement(
+            cur,
+            product_id,
+            "IN",
+            data.quantity
+        )
         
         
         conn.commit()

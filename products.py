@@ -89,4 +89,12 @@ def increase_stock(cur, product_id, quantity):
     """
     cur.execute(sql, (quantity, product_id))
     return cur.rowcount
+
+def add_stock_movement(cur, product_id, movement_type, quantity):
+    sql = """
+        INSERT INTO stock_movements (product_id, movement_type, quantity)
+        VALUES (%s, %s, %s);
+    """
+    cur.execute(sql, (product_id, movement_type, quantity))
+    return cur.rowcount
        
