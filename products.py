@@ -118,3 +118,36 @@ def get_stock_movements(cur, product_id, limit, offset):
             "created_at": row[4]
         })
     return result
+
+def get_stock_summary(cur, product_id):
+    sql = """
+        SELECT
+    COALESCE(
+        SUM(
+            CASE
+                WHEN movement_type = 'IN' THEN quantity
+                ELSE 0
+            END
+        ), 0
+    ) AS total_in,
+
+    COALESCE(
+        SUM(
+            CASE
+                WHEN movement_type = 'OUT' THEN quantity
+                ELSE 0
+            END
+        ), 0
+    ) AS total_out
+
+FROM stock_movements
+WHERE product_id = %s;
+    """
+    cur.execute(sql, (product_id,))
+    row = cur.fetchone()
+    return {
+     "product_id": product_id,
+     "total_in": row[0],
+     "total_out": row[1],
+     "net_change": row[0] - row[1]
+    }

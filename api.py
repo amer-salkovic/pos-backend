@@ -14,7 +14,7 @@ from products import (
     decrease_stock,
     increase_stock,
     add_stock_movement,
-    get_stock_movements
+    get_stock_movements,get_stock_summary
 )
 
 
@@ -111,6 +111,21 @@ def stock_movements(product_id:int,  limit: int = Query(default=20, ge=1, le=100
             )
         movements = get_stock_movements(cur, product_id,limit, offset)
         return {"movements": movements}
+
+
+@app.get("/products/{product_id}/stock-summary", tags=["Products"])
+def stock_summary(product_id:int, conn=Depends(get_db)):
+    with conn.cursor() as cur:
+        product = get_product_by_id(cur, product_id)
+
+
+        if product is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Product not found.",
+            )
+        stock_summary = get_stock_summary(cur, product_id)
+        return stock_summary
         
         
 
