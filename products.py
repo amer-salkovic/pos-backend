@@ -98,14 +98,15 @@ def add_stock_movement(cur, product_id, movement_type, quantity):
     cur.execute(sql, (product_id, movement_type, quantity))
     return cur.rowcount
 
-def get_stock_movements(cur, product_id):
+def get_stock_movements(cur, product_id, limit, offset):
     sql = """
         SELECT id, product_id, movement_type, quantity, created_at
         FROM stock_movements
         WHERE product_id = %s
-        ORDER BY created_at DESC;
+        ORDER BY created_at DESC, id DESC
+        LIMIT %s OFFSET %s;
     """
-    cur.execute(sql, (product_id,))
+    cur.execute(sql, (product_id, limit, offset))
     rows = cur.fetchall()
     result = []
     for row in rows:

@@ -1,6 +1,6 @@
 import psycopg
 
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
@@ -99,7 +99,8 @@ def read_product_by_id(product_id: int, conn=Depends(get_db)):
 
 
 @app.get("/products/{product_id}/movements", tags=["Products"])
-def stock_movements(product_id:int, conn=Depends(get_db)):
+def stock_movements(product_id:int,  limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0,), conn=Depends(get_db)):
     with conn.cursor() as cur:
         product = get_product_by_id(cur, product_id)
         
@@ -108,7 +109,7 @@ def stock_movements(product_id:int, conn=Depends(get_db)):
                 status_code=404,
                 detail="Product not found.",
             )
-        movements = get_stock_movements(cur, product_id)
+        movements = get_stock_movements(cur, product_id,limit, offset)
         return {"movements": movements}
         
         
